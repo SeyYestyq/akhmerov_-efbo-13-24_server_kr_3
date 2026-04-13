@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+passlib[bcrypt]
+PyJWT
+python-dotenv
+slowapi
+pydantic-settings
