@@ -11,7 +11,7 @@ def get_db_connection() -> sqlite3.Connection:
 def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
-    # Create the users table (Task 8.1 / 6.5 / 7.1)
+    # задание 8.1 6.5  7.1 создание таблицы пользователей
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,7 +21,7 @@ def init_db():
         )
     ''')
     
-    # Create the todos table (Task 8.2)
+    # задание 8.2 создание таблицы todos
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS todos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,7 +31,7 @@ def init_db():
         )
     ''')
     
-    # Optionally, we can seed an admin user and a guest user
+
     cursor.execute("SELECT COUNT(*) FROM users")
     if cursor.fetchone()[0] == 0:
         from app.auth import get_password_hash

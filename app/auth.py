@@ -5,20 +5,19 @@ from typing import Optional
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials, OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 
 from app.database import get_db_connection
 from app.models import UserInDB, TokenData
 
-# Password Hashing setup
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# Security setup
 security_basic = HTTPBasic()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-# Environment / JWT Config
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "supersecret-dev-key")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
@@ -37,7 +36,7 @@ def get_user(conn, username: str) -> Optional[UserInDB]:
         return UserInDB(**dict(row))
     return None
 
-# Task 6.3 - Basic Auth for documentation protection (DEV MODE)
+# задание 6.3 - Basic Auth for documentation protection (DEV MODE)
 def get_current_username_docs(credentials: HTTPBasicCredentials = Depends(security_basic)):
     expected_user = os.getenv("DOCS_USER", "valid_user")
     expected_password = os.getenv("DOCS_PASSWORD", "valid_password")
@@ -53,7 +52,7 @@ def get_current_username_docs(credentials: HTTPBasicCredentials = Depends(securi
         )
     return credentials.username
 
-# Task 6.4/6.5 - JWT generation
+# задание 6.4/6.5 - JWT generation
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
     if expires_delta:
@@ -64,7 +63,6 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-# Verify Current JWT User
 def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInDB:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -78,7 +76,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInDB:
         if username is None:
             raise credentials_exception
         token_data = TokenData(username=username, role=role)
-    except JWTError:
+    except InvalidTokenError:
         raise credentials_exception
         
     conn = get_db_connection()
@@ -89,7 +87,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInDB:
         raise credentials_exception
     return user
 
-# Task 7.1 - Role checking dependencies
+# задание 7.1
 def require_role(required_roles: list[str]):
     def role_checker(current_user: UserInDB = Depends(get_current_user)):
         if current_user.role not in required_roles:

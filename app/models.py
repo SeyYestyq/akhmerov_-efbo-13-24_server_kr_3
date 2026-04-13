@@ -1,9 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Optional
 
-# -----------------
-# User Models
-# -----------------
 
 class UserBase(BaseModel):
     username: str
@@ -17,13 +14,10 @@ class UserInDB(UserBase):
     role: str = "user"
 
 class UserOut(UserBase):
-    # Safe model to return to client (no passwords)
+
     id: int
     role: str
 
-# -----------------
-# Token Models
-# -----------------
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -32,9 +26,6 @@ class TokenData(BaseModel):
     username: Optional[str] = None
     role: Optional[str] = None
 
-# -----------------
-# Todo Models
-# -----------------
 
 class TodoBase(BaseModel):
     title: str

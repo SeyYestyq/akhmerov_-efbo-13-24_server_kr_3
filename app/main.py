@@ -26,14 +26,10 @@ from app.auth import (
     require_guest
 )
 
-# -----------------
-# Setup Environment & App
-# -----------------
 MODE = os.getenv("MODE", "DEV").upper()
 
 limiter = Limiter(key_func=get_remote_address)
 
-# Disable default docs immediately
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -42,9 +38,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 def on_startup():
     init_db()
 
-# -----------------
-# Task 6.3 - Secure Documentation (DEV/PROD logic)
-# -----------------
+# задание 6.3
+
 if MODE == "DEV":
     @app.get("/docs", include_in_schema=False)
     async def get_documentation(username: str = Depends(get_current_username_docs)):
@@ -67,9 +62,7 @@ elif MODE == "PROD":
     async def fake_openapi():
         raise HTTPException(status_code=404, detail="Not Found")
 
-# -----------------
-# Task 6.5 - Auth Endpoints (JWT + SQLite)
-# -----------------
+# задание 6.5
 
 @app.post("/register", status_code=status.HTTP_201_CREATED)
 @limiter.limit("1/minute")
@@ -81,15 +74,15 @@ async def register(request: Request, user: User):
         raise HTTPException(status_code=409, detail="User already exists")
     
     hashed_pass = get_password_hash(user.password)
-    # Default role user
+
     cursor = conn.cursor()
     cursor.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", 
                    (user.username, hashed_pass, "user"))
     conn.commit()
     conn.close()
     
-    # Task 8.1 expected return
-    return {"message": "New user created"}  # or User registered successfully!
+    # задание 8.1
+    return {"message": "New user created"} 
 
 @app.post("/login")
 @limiter.limit("5/minute")
@@ -101,8 +94,7 @@ async def login(request: Request, user_cred: User):
     if not user_in_db:
         raise HTTPException(status_code=404, detail="User not found")
         
-    # Prevent timing attack on username validation (implicitly handled by searching db above)
-    # But for strict requirement of task "secrets.compare_digest for username":
+   
     is_valid_user = secrets.compare_digest(user_in_db.username.encode('utf8'), user_cred.username.encode('utf8'))
     
     if not is_valid_user or not verify_password(user_cred.password, user_in_db.hashed_password):
@@ -115,9 +107,7 @@ async def login(request: Request, user_cred: User):
     )
     return {"access_token": access_token, "token_type": "bearer"}
 
-# -----------------
-# Task 6.4/7.1 - Protected Resource
-# -----------------
+# задание 6.4 7.1
 @app.get("/protected_resource")
 async def protected_resource(current_user: UserOut = Depends(require_guest)):
     return {"message": "Access granted", "user": current_user.username, "role": current_user.role}
@@ -126,9 +116,7 @@ async def protected_resource(current_user: UserOut = Depends(require_guest)):
 async def admin_dashboard(current_user: UserOut = Depends(require_admin)):
     return {"message": "Welcome to the admin dashboard"}
 
-# -----------------
-# Task 8.2 - Todos CRUD (SQLite)
-# -----------------
+# задание 8.2
 @app.post("/todos", status_code=status.HTTP_201_CREATED)
 async def create_todo(todo: TodoCreate):
     conn = get_db_connection()
